@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitor Regulatório — Ativa Investimentos</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0f1a; --surface: #111827; --surface2: #1a2235; --border: #1e2d45;
+    --accent: #2563eb; --accent2: #3b82f6; --gold: #f59e0b; --green: #10b981;
+    --red: #ef4444; --orange: #f97316; --purple: #a855f7;
+    --text: #e2e8f0; --text-muted: #64748b; --text-dim: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 18px 40px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .header-left { display: flex; align-items: baseline; gap: 16px; }
+  .logo { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--text); letter-spacing: -0.02em; }
+  .logo span { color: var(--accent2); }
+  .tag { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text-muted); background: var(--surface2); border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .date-display { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted); }
+  .btn-primary { background: var(--accent); color: #fff; border: none; padding: 9px 20px; border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent2); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .container { max-width: 1400px; margin: 0 auto; padding: 32px 40px; }
+
+  .config-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 24px; margin-bottom: 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .config-bar label { font-size: 12px; color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+  .config-bar select, .config-bar input[type="text"], .config-bar input[type="number"] { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 7px 12px; border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 13px; }
+  .config-bar select { flex: 1; min-width: 160px; }
+  .config-bar input[type="text"] { flex: 2; min-width: 160px; }
+  .config-bar input[type="number"] { width: 74px; text-align: center; }
+  .divider { width: 1px; height: 28px; background: var(--border); flex-shrink: 0; }
+
+  /* CVM 62 Alert Strip */
+  .alert-strip { display: none; background: linear-gradient(135deg, rgba(168,85,247,0.1), rgba(239,68,68,0.06)); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 16px 22px; margin-bottom: 20px; gap: 14px; align-items: flex-start; }
+  .alert-strip.visible { display: flex; }
+  .alert-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+  .alert-content { flex: 1; }
+  .alert-title { font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500; color: var(--purple); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+  .alert-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .alert-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; font-size: 12px; line-height: 1.5; }
+  .alert-chip strong { color: var(--text); display: block; font-size: 13px; margin-bottom: 2px; font-family: 'DM Mono', monospace; }
+  .chip-var-up { color: var(--green); }
+  .chip-var-down { color: var(--red); }
+  .chip-cvm62 { color: var(--purple); font-size: 10px; margin-top: 4px; display: block; }
+
+  /* Status */
+  .status-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; padding: 12px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: 12px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
+  .status-dot.loading { background: var(--gold); animation: pulse 1s infinite; }
+  .status-dot.ok { background: var(--green); }
+  .status-dot.error { background: var(--red); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; margin-bottom: 28px; flex-wrap: wrap; }
+  .tab { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); padding: 7px 16px; border-radius: 20px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+  .tab:hover { border-color: var(--accent); color: var(--text); }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tab[data-cat="Fatos Relevantes"].active { background: var(--purple); border-color: var(--purple); }
+  .tab .count { background: rgba(255,255,255,0.15); padding: 1px 7px; border-radius: 10px; font-size: 10px; font-family: 'DM Mono', monospace; }
+
+  /* Layout */
+  .layout { display: grid; grid-template-columns: 1fr 310px; gap: 28px; align-items: start; }
+  .news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
+
+  /* Cards */
+  .news-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 14px; transition: border-color 0.2s, transform 0.2s; animation: fadeUp 0.4s ease both; position: relative; overflow: hidden; }
+  .news-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .news-card[data-cat="CVM"]::before { background: var(--accent2); }
+  .news-card[data-cat="BCB"]::before, .news-card[data-cat="BACEN"]::before { background: var(--green); }
+  .news-card[data-cat="PLD/FTP"]::before { background: var(--red); }
+  .news-card[data-cat="B3"]::before { background: var(--orange); }
+  .news-card[data-cat="Fatos Relevantes"]::before { background: var(--purple); }
+  .news-card[data-cat="Geral"]::before { background: var(--text-dim); }
+  .news-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .news-card.high-var { border-color: rgba(168,85,247,0.4); }
+  .news-card.high-var::after { content: '⚡ CVM 62'; position: absolute; top: 14px; right: 14px; font-family: 'DM Mono', monospace; font-size: 9px; color: var(--purple); background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.3); padding: 2px 7px; border-radius: 4px; letter-spacing: 0.06em; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .badge { font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500; padding: 3px 9px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+  .badge-cvm { background: rgba(59,130,246,0.15); color: var(--accent2); border: 1px solid rgba(59,130,246,0.3); }
+  .badge-bcb { background: rgba(16,185,129,0.15); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+  .badge-pld { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+  .badge-b3 { background: rgba(249,115,22,0.15); color: var(--orange); border: 1px solid rgba(249,115,22,0.3); }
+  .badge-fr { background: rgba(168,85,247,0.15); color: var(--purple); border: 1px solid rgba(168,85,247,0.3); }
+  .badge-geral { background: rgba(100,116,139,0.15); color: var(--text-muted); border: 1px solid rgba(100,116,139,0.3); }
+
+  .card-metrics { display: flex; align-items: center; gap: 8px; }
+  .var-badge { font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 4px; }
+  .var-badge.up { background: rgba(16,185,129,0.15); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+  .var-badge.down { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+  .rel-bar { display: flex; gap: 2px; }
+  .rel-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
+  .rel-dot.filled { background: var(--gold); }
+
+  .card-title { font-family: 'DM Serif Display', serif; font-size: 17px; line-height: 1.4; color: var(--text); letter-spacing: -0.01em; }
+  .card-summary { font-size: 13px; line-height: 1.65; color: var(--text-muted); }
+
+  .card-impact { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; }
+  .card-impact-label { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 5px; font-family: 'DM Mono', monospace; }
+  .card-impact p { font-size: 12px; color: var(--text); line-height: 1.5; }
+
+  .cvm62-block { background: linear-gradient(135deg, rgba(168,85,247,0.07), rgba(168,85,247,0.03)); border: 1px solid rgba(168,85,247,0.22); border-radius: 6px; padding: 12px 14px; }
+  .cvm62-label { font-size: 10px; font-weight: 600; color: var(--purple); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; font-family: 'DM Mono', monospace; }
+  .cvm62-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .cvm62-list li { font-size: 12px; color: var(--text); line-height: 1.5; display: flex; gap: 8px; }
+  .cvm62-list li::before { content: '→'; color: var(--purple); flex-shrink: 0; }
+
+  .card-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+
+  /* Skeleton */
+  .skeleton-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .skel { background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 4px; }
+  @keyframes shimmer { 0%{background-position:200%} 100%{background-position:-200%} }
+
+  /* Sidebar */
+  .sidebar { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; position: sticky; top: 80px; }
+  .sidebar-title { font-family: 'DM Serif Display', serif; font-size: 16px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .sidebar-section { margin-bottom: 20px; }
+  .sidebar-section h4 { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; font-family: 'DM Mono', monospace; margin-bottom: 10px; }
+  .sidebar-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 9px; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+  .sidebar-item::before { content: '→'; color: var(--accent2); flex-shrink: 0; margin-top: 1px; }
+  .disclaimer { font-size: 10px; color: var(--text-dim); font-family: 'DM Mono', monospace; line-height: 1.6; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+  .empty-state { grid-column: 1/-1; text-align: center; padding: 80px 40px; color: var(--text-muted); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state h3 { font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--text); margin-bottom: 8px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .container { padding: 20px; }
+    .header { padding: 14px 20px; }
+    .news-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">Monitor <span>Regulatório</span></div>
+    <div class="tag">Ativa Investimentos · Controles Internos</div>
+  </div>
+  <div class="header-right">
+    <div class="date-display" id="dateDisplay"></div>
+    <button class="btn-primary" id="btnBuscar" onclick="buscarNoticias()">
+      <span>⟳</span> Atualizar Painel
+    </button>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="config-bar">
+    <label>Foco:</label>
+    <select id="foco">
+      <option value="regulacao_compliance">Regulação &amp; Compliance</option>
+      <option value="pld_ftp">PLD/FTP</option>
+      <option value="fatos_relevantes">Fatos Relevantes / Preço de Ativos</option>
+      <option value="mercado_capitais">Mercado de Capitais</option>
+      <option value="todos">Todos os temas</option>
+    </select>
+    <div class="divider"></div>
+    <label>Período:</label>
+    <select id="periodo">
+      <option value="hoje">Hoje</option>
+      <option value="semana">Últimos 7 dias</option>
+      <option value="quinzena">Últimos 15 dias</option>
+    </select>
+    <div class="divider"></div>
+    <label>Variação mín. CVM 62 (%):</label>
+    <input type="number" id="varMinima" value="25" min="1" max="100">
+    <div class="divider"></div>
+    <label>Palavra-chave:</label>
+    <input type="text" id="keyword" placeholder="ex: PETR4, COAF, insider...">
+    <div class="divider"></div>
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+      <input type="checkbox" id="cbImpacto" checked> Impacto p/ corretoras
+    </label>
+  </div>
+
+  <div class="alert-strip" id="alertStrip">
+    <div class="alert-icon">⚡</div>
+    <div class="alert-content">
+      <div class="alert-title">Alertas CVM Nº 62/2022 — Variações Relevantes de Preço Identificadas</div>
+      <div class="alert-chips" id="alertChips"></div>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Clique em "Atualizar Painel" para buscar as notícias do dia.</span>
+  </div>
+
+  <div class="tabs" id="tabs" style="display:none">
+    <div class="tab active" data-cat="Todos" onclick="filtrarCat(this)">Todos <span class="count" id="cntTodos">0</span></div>
+    <div class="tab" data-cat="CVM" onclick="filtrarCat(this)">CVM <span class="count" id="cntCVM">0</span></div>
+    <div class="tab" data-cat="BCB" onclick="filtrarCat(this)">BCB / Bacen <span class="count" id="cntBCB">0</span></div>
+    <div class="tab" data-cat="PLD/FTP" onclick="filtrarCat(this)">PLD/FTP <span class="count" id="cntPLD">0</span></div>
+    <div class="tab" data-cat="Fatos Relevantes" onclick="filtrarCat(this)">⚡ Fatos Relevantes <span class="count" id="cntFR">0</span></div>
+    <div class="tab" data-cat="B3" onclick="filtrarCat(this)">B3 <span class="count" id="cntB3">0</span></div>
+    <div class="tab" data-cat="Geral" onclick="filtrarCat(this)">Geral <span class="count" id="cntGeral">0</span></div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="news-grid" id="newsGrid">
+        <div class="empty-state">
+          <div class="icon">📡</div>
+          <h3>Painel aguardando</h3>
+          <p>Configure o foco e clique em <strong>Atualizar Painel</strong><br>para buscar notícias e fatos relevantes do dia.</p>
+        </div>
+      </div>
+    </div>
+    <div class="sidebar" id="sidebar" style="display:none">
+      <div class="sidebar-title">📋 Resumo Executivo</div>
+      <div id="sidebarContent"></div>
+      <div class="disclaimer">⚠ Conteúdo gerado por IA com base em busca web. As sugestões CVM 62 são orientações analíticas — não constituem recomendação de investimento. Valide sempre nas fontes primárias.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+document.getElementById('dateDisplay').textContent =
+  new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'2-digit', month:'long', year:'numeric'});
+
+let todasNoticias = [];
+
+function setStatus(t, m) {
+  document.getElementById('statusDot').className = 'status-dot ' + t;
+  document.getElementById('statusText').textContent = m;
+}
+
+function skeletons() {
+  const g = document.getElementById('newsGrid');
+  g.innerHTML = '';
+  for (let i=0;i<6;i++) g.innerHTML += `<div class="skeleton-card"><div class="skel" style="height:14px;width:35%"></div><div class="skel" style="height:20px;width:88%"></div><div class="skel" style="height:13px;width:100%"></div><div class="skel" style="height:13px;width:75%"></div><div class="skel" style="height:68px"></div></div>`;
+}
+
+function badgeClass(cat) {
+  return {'CVM':'badge-cvm','BCB':'badge-bcb','BACEN':'badge-bcb','PLD/FTP':'badge-pld','B3':'badge-b3','Fatos Relevantes':'badge-fr'}[cat] || 'badge-geral';
+}
+
+function relDots(n) {
+  return '<div class="rel-bar">' + [1,2,3,4,5].map(i=>`<div class="rel-dot${i<=n?' filled':''}"></div>`).join('') + '</div>';
+}
+
+function varBadge(v) {
+  if (v == null) return '';
+  const cls = v>0?'up':'down', sym = v>0?'▲':'▼';
+  return `<span class="var-badge ${cls}">${sym} ${Math.abs(v).toFixed(1)}%</span>`;
+}
+
+function renderAlertStrip(noticias, limiar) {
+  const strip = document.getElementById('alertStrip');
+  const chips = document.getElementById('alertChips');
+  const hits = noticias.filter(n => n.variacao_pct != null && Math.abs(n.variacao_pct) >= limiar);
+  if (!hits.length) { strip.classList.remove('visible'); return; }
+  strip.classList.add('visible');
+  chips.innerHTML = hits.map(n => {
+    const cls = n.variacao_pct > 0 ? 'chip-var-up' : 'chip-var-down';
+    const sym = n.variacao_pct > 0 ? '▲' : '▼';
+    return `<div class="alert-chip">
+      <strong>${n.ticker || n.titulo.substring(0,28) + '…'}</strong>
+      <span class="${cls}">${sym} ${Math.abs(n.variacao_pct).toFixed(1)}%</span>
+      <span class="chip-cvm62">→ Análise CVM 62 acionada</span>
+    </div>`;
+  }).join('');
+}
+
+function renderCards(lista, limiar, cbImpacto) {
+  const grid = document.getElementById('newsGrid');
+  if (!lista.length) { grid.innerHTML = `<div class="empty-state"><div class="icon">🔍</div><h3>Nenhum resultado</h3><p>Sem itens para este filtro.</p></div>`; return; }
+  grid.innerHTML = lista.map((n,i) => {
+    const hv = n.variacao_pct != null && Math.abs(n.variacao_pct) >= limiar;
+    return `<div class="news-card${hv?' high-var':''}" data-cat="${n.categoria}" style="animation-delay:${i*.07}s">
+      <div class="card-top">
+        <span class="badge ${badgeClass(n.categoria)}">${n.categoria}</span>
+        <div class="card-metrics">
+          ${n.variacao_pct != null ? varBadge(n.variacao_pct) : ''}
+          ${relDots(n.relevancia)}
+        </div>
+      </div>
+      <div class="card-title">${n.titulo}</div>
+      <div class="card-summary">${n.resumo}</div>
+      ${cbImpacto && n.impacto ? `<div class="card-impact"><div class="card-impact-label">⚡ Impacto para Corretoras</div><p>${n.impacto}</p></div>` : ''}
+      ${hv && n.cvm62 && n.cvm62.length ? `<div class="cvm62-block"><div class="cvm62-label">⚖ Sugestões — Resolução CVM Nº 62/2022</div><ul class="cvm62-list">${n.cvm62.map(s=>`<li>${s}</li>`).join('')}</ul></div>` : ''}
+      <div class="card-footer"><span>📰 ${n.fonte}</span><span>${n.data}</span></div>
+    </div>`;
+  }).join('');
+}
+
+function atualizarContadores(lista) {
+  document.getElementById('cntTodos').textContent = lista.length;
+  [['CVM', n=>n.categoria==='CVM'],['BCB', n=>['BCB','BACEN'].includes(n.categoria)],['PLD', n=>n.categoria==='PLD/FTP'],['FR', n=>n.categoria==='Fatos Relevantes'],['B3', n=>n.categoria==='B3'],['Geral', n=>n.categoria==='Geral']]
+    .forEach(([id,fn]) => { const el=document.getElementById('cnt'+id); if(el) el.textContent=lista.filter(fn).length; });
+}
+
+function filtrarCat(el) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  const cat = el.dataset.cat;
+  const filtrado = cat==='Todos' ? todasNoticias : todasNoticias.filter(n=>n.categoria===cat||( cat==='BCB'&&['BCB','BACEN'].includes(n.categoria)));
+  const limiar = parseFloat(document.getElementById('varMinima').value)||25;
+  const cb = document.getElementById('cbImpacto').checked;
+  renderCards(filtrado, limiar, cb);
+}
+
+function renderSidebar(dados, limiar) {
+  document.getElementById('sidebar').style.display = 'block';
+  const urgentes = dados.noticias.filter(n=>n.relevancia>=4);
+  const alertas = dados.noticias.filter(n=>n.variacao_pct!=null&&Math.abs(n.variacao_pct)>=limiar);
+  document.getElementById('sidebarContent').innerHTML = `
+    <div class="sidebar-section">
+      <h4>📊 Panorama</h4>
+      <div class="sidebar-item">${dados.noticias.length} itens identificados</div>
+      <div class="sidebar-item">${urgentes.length} com alta relevância (≥4/5)</div>
+      ${alertas.length ? `<div class="sidebar-item">${alertas.length} ativo(s) com variação ≥${limiar}% — análise CVM 62 acionada</div>` : ''}
+      ${dados.destaque ? `<div class="sidebar-item">${dados.destaque}</div>` : ''}
+    </div>
+    ${urgentes.length ? `<div class="sidebar-section"><h4>🔴 Alta Relevância</h4>${urgentes.map(n=>`<div class="sidebar-item">${n.titulo}</div>`).join('')}</div>` : ''}
+    ${dados.acoesRecomendadas?.length ? `<div class="sidebar-section"><h4>✅ Ações Sugeridas</h4>${dados.acoesRecomendadas.map(a=>`<div class="sidebar-item">${a}</div>`).join('')}</div>` : ''}
+  `;
+}
+
+async function buscarNoticias() {
+  const btn = document.getElementById('btnBuscar');
+  btn.disabled = true; btn.innerHTML = '⟳ Buscando...';
+  skeletons();
+  setStatus('loading', 'Consultando fontes e gerando análise...');
+  document.getElementById('tabs').style.display = 'none';
+  document.getElementById('alertStrip').classList.remove('visible');
+
+  const foco = document.getElementById('foco').value;
+  const periodo = document.getElementById('periodo').value;
+  const keyword = document.getElementById('keyword').value;
+  const cbImpacto = document.getElementById('cbImpacto').checked;
+  const limiar = parseFloat(document.getElementById('varMinima').value) || 25;
+
+  const focoMap = {
+    regulacao_compliance: 'regulação, compliance, CVM, Bacen, SUSEP, ANBIMA, B3, autorregulação, novas normas, sanções regulatórias',
+    pld_ftp: 'PLD/FTP, prevenção à lavagem de dinheiro, COAF, financiamento ao terrorismo, comunicações suspeitas, indisponibilidade de ativos',
+    fatos_relevantes: 'fatos relevantes de companhias abertas divulgados na CVM e B3, variações atípicas de preço de ações listadas, eventos corporativos (M&A, resultados, mudança de controle, investigações regulatórias, falências), ativos com variação expressiva de preço no período',
+    mercado_capitais: 'mercado de capitais, ofertas públicas, IPO, fundos de investimento, valores mobiliários, securitização, emissões',
+    todos: 'regulação financeira, compliance, PLD/FTP, fatos relevantes de companhias listadas na B3, variação atípica de preços de ativos, CVM, Bacen, ANBIMA'
+  };
+
+  const periodoMap = { hoje:'das últimas 24 horas', semana:'dos últimos 7 dias', quinzena:'dos últimos 15 dias' };
+
+  const prompt = `Você é um especialista sênior em compliance, regulação e mercado financeiro brasileiro, com profundo conhecimento da Resolução CVM nº 62/2022 (fato relevante e uso de informação privilegiada).
+
+Pesquise e sintetize as principais notícias e fatos relevantes ${periodoMap[periodo]}, com foco em: ${focoMap[foco]}.
+${keyword ? `Priorize itens relacionados a: "${keyword}".` : ''}
+
+Fontes prioritárias: cvm.gov.br (sistema de fatos relevantes), B3, Banco Central, COAF, ANBIMA, Valor Econômico, Broadcast, InfoMoney, Exame, Jota, Reuters Brasil.
+
+INSTRUÇÃO CRÍTICA — CVM 62:
+Para qualquer notícia da categoria "Fatos Relevantes" em que a variacao_pct seja != null e Math.abs(variacao_pct) >= ${limiar}, o campo "cvm62" DEVE ser preenchido com 3 a 5 sugestões analíticas práticas, fundamentadas na Resolução CVM nº 62/2022, adequadas ao evento específico. Exemplos de sugestões (adapte ao contexto):
+- Verificar tempestividade da divulgação do fato relevante (arts. 2º e 6º da Res. CVM 62)
+- Analisar se houve negociações com valores mobiliários da companhia por pessoas vinculadas nos 6 meses anteriores (art. 13)
+- Identificar clientes com posição comprada ou vendida no ativo nos pregões anteriores ao evento — possível uso de informação privilegiada
+- Verificar se a companhia solicitou sigilo da informação à CVM antes da divulgação pública (art. 7º)
+- Checar volume atípico de negociação e variação de preço nos dias anteriores ao fato (padrão de insider trading)
+- Avaliar se o fato se enquadra como informação privilegiada conforme art. 3º da Res. CVM 62
+
+Responda APENAS com JSON válido. Sem texto antes ou depois. Sem markdown. Sem backticks.
+{
+  "destaque": "string — tema mais crítico do momento",
+  "acoesRecomendadas": ["string", "string", "string"],
+  "noticias": [
+    {
+      "titulo": "string — título claro e objetivo",
+      "ticker": "string ou null — código do ativo (ex: VALE3), se aplicável",
+      "categoria": "CVM | BCB | PLD/FTP | Fatos Relevantes | B3 | Geral",
+      "relevancia": 1,
+      "variacao_pct": null,
+      "resumo": "string — 2 a 3 frases com o conteúdo principal",
+      ${cbImpacto ? '"impacto": "string — impacto específico para corretoras e controles internos",' : ''}
+      "cvm62": [],
+      "fonte": "string — nome da fonte",
+      "data": "string — dd/mm/aaaa ou Hoje"
+    }
+  ]
+}
+
+Regras:
+- variacao_pct: número (ex: 27.4 para alta de 27,4%; -31.2 para queda de 31,2%). null se não aplicável.
+- cvm62: preencher SOMENTE se categoria = "Fatos Relevantes" E Math.abs(variacao_pct) >= ${limiar}. Caso contrário, deixar [].
+- Inclua 5 a 9 itens, ordenados por relevância decrescente.
+- Seja factual e preciso. Não invente notícias, tickers ou variações.`;
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 5000,
+        tools: [{ type: "web_search_20250305", name: "web_search" }],
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error?.message || 'Erro na API');
+
+    const fullText = data.content.map(i=>i.type==='text'?i.text:'').filter(Boolean).join('\n');
+    const clean = fullText.replace(/```json|```/g,'').trim();
+    const match = clean.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('Formato de resposta inesperado');
+
+    const dados = JSON.parse(match[0]);
+    todasNoticias = dados.noticias || [];
+
+    atualizarContadores(todasNoticias);
+    renderCards(todasNoticias, limiar, cbImpacto);
+    renderSidebar(dados, limiar);
+    renderAlertStrip(todasNoticias, limiar);
+
+    document.getElementById('tabs').style.display = 'flex';
+    setStatus('ok', `${todasNoticias.length} itens carregados · ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`);
+
+  } catch(err) {
+    console.error(err);
+    document.getElementById('newsGrid').innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><h3>Erro ao carregar</h3><p>${err.message}</p></div>`;
+    setStatus('error', 'Falha ao carregar. Tente novamente.');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<span>⟳</span> Atualizar Painel';
+}
+</script>
+</body>
+</html>
